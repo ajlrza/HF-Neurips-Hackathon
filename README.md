@@ -1,4 +1,4 @@
-# Learning Rate (LR) LoRA Methods Evaluation
+# Learning Rate (LR) Evaluation
 **HuggingFace Hackathon Nov 30 - December 13 2026** 
 <br>
 Reproduce with ML Intern: NeurIPS 2026 Papers
