@@ -5,67 +5,16 @@ import numpy as np
 import torch, json
 from trl import SFTTrainer
 from datasets import load_dataset
-from transformers import AutoModelForCausalLM, AutoTokenizer, peft, set_seed
-from peft import LoraConfig, get_peft_model, init_lora_weights
+from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+from .lora import lora_configurer
+from .utils import json_logger, csv_logger
 
-def lora_configurer(method):
+METRICS = [""]
 
-    dropout = 0.0
+MODEL_NAME = "Qwen/Qwen3-0.6B"
 
-    if method != "LoRA" or method != "PiSSA":
-
-        return #
-
-    return LoraConfig(
-        task_type="CAUSAL_LM",
-        target_modules=TARGET_MODULES,
-        r=128,
-        lora_alpha=128,
-        lora_dropout=dropout,
-        bias="None",
-    )
-
-def train(model, lr, ds, config, epoch):
-    adam_optim = torch.optim.AdamW(
-        model.parameters(),
-        lr=lr
-    )
-    trainer = SFTTrainer(
-        model=model,
-        train_dataset=ds,
-        peft_config=config,
-        num_train_epochs=epoch,
-        optimizers=(adam_optim, None)
-    )
-    trained = trainer.train()
-    return trained
-
-def json_logger(results, n_run):
-
-    json_log = {
-        "LoRA": {"": ""},
-        "DoRA": {"": ""},
-        "Init[AB]": {"": ""},
-        "MiLoRA": {"": ""},
-        "PiSSA": {"": ""}
-    }
-
-    for method, result in results.items():
-        json_template[method]["Learning Rate"] = result
-
-    with open(f"{n_run} data.json", "w", encoding="utf-8") as f:
-        json.dump(json_log, f, indent=4, ensure_ascii=False)
-    
-    print(json_log)
-    return
-
-def csv_logger(results, n_run):
-    pass
-
-def np_viz(results, n_run, title):
-    pass
-
-from peft import LoraConfig, get_peft_model
+MATH_DS = load_dataset("meta-math/MetaMathQA")
+GSM_DS = load_dataset("openai/gsm8k")
 
 TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj",
                   "gate_proj", "up_proj", "down_proj"]
@@ -87,14 +36,6 @@ LEARNING_RATES = [
     1.12e-03, 
     2.00e-03
 ]
-
-METRICS = [""]
-
-MODEL_NAME = "Qwen/Qwen3-0.6B"
-
-MATH_DS = load_dataset("meta-math/MetaMathQA")
-GSM_DS = load_dataset("openai/gsm8k")
-
 set_seed(3)
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
@@ -108,7 +49,21 @@ model = AutoModelForCausalLM.from_pretrained(
     device_map="auto",
 )
 
-ds_iter = 0
+def train(model, lr, ds, config, epoch):
+    adam_optim = torch.optim.AdamW(
+        model.parameters(),
+        lr=lr
+    )
+    trainer = SFTTrainer(
+        model=model,
+        train_dataset=ds,
+        peft_config=config,
+        num_train_epochs=epoch,
+        optimizers=(adam_optim, None)
+    )
+    trained = trainer.train()
+    return trained
+
 
 def pipeline_run(dataset):
     
